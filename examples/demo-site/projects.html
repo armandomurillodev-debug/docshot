@@ -8,14 +8,34 @@
   <a href="logout.html">Log out</a>
 </nav>
 <main>
+<button id="menu-btn" class="menu-btn" aria-label="Open menu">&#9776;</button>
+<div class="drawer" id="drawer" aria-hidden="true">
+  <a href="#" data-go="reports.html">Reports</a>
+  <a href="#" data-go="reset.html">Reset demo data</a>
+  <a href="#" data-go="logout.html">Sign out</a>
+</div>
+<script>
+  (() => {
+    const drawer = document.getElementById('drawer');
+    document.getElementById('menu-btn').onclick = () => {
+      const open = drawer.classList.toggle('open');
+      drawer.setAttribute('aria-hidden', String(!open));
+    };
+    drawer.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      location.href = a.dataset.go;
+    });
+  })();
+</script>
+
   <h1>Projects</h1>
   <p><button id="new-project" aria-controls="new-project-modal">New project</button></p>
   <div class="card">
     <table>
       <tr><th>Name</th><th>Owner</th><th>Tasks</th><th>Due</th></tr>
-      <tr><td>Spring launch</td><td>Sam Lee</td><td>12</td><td>Apr 2</td></tr>
-      <tr><td>Website</td><td>Priya N.</td><td>8</td><td>Ongoing</td></tr>
-      <tr><td>Team offsite</td><td>Jordan K.</td><td>4</td><td>May 18</td></tr>
+      <tr class="row-link" role="link" tabindex="0" onclick="location.href='project.html?id=1'"><td>Spring launch</td><td>Sam Lee</td><td>12</td><td>Apr 2</td></tr>
+      <tr class="row-link" role="link" tabindex="0" onclick="location.href='project.html?id=2'"><td>Website</td><td>Priya N.</td><td>8</td><td>Ongoing</td></tr>
+      <tr class="row-link" role="link" tabindex="0" onclick="location.href='project.html?id=3'"><td>Team offsite</td><td>Jordan K.</td><td>4</td><td>May 18</td></tr>
     </table>
   </div>
   <div class="modal" id="new-project-modal">

@@ -46,8 +46,15 @@ flowchart LR
    include/exclude regexes and page/depth limits. On each page it takes a full-page
    screenshot (split into tiles if the page is very tall), then clicks in-page controls
    such as tabs (`[role=tab]`), accordions (`<summary>`) and disclosure buttons
-   (`aria-expanded`, `aria-controls`) and screenshots each state. It also reads the
-   page's headings and control labels from the DOM.
+   (`aria-expanded`, `aria-controls`, menu buttons) and screenshots each state. It also
+   reads the page's headings and control labels from the DOM.
+
+   Plenty of apps don't use real links: a hamburger menu full of `<a href="#">`, product
+   tiles with click handlers, a cart icon with no `href`. So docshot also **probes**
+   those controls. It reloads the page, opens the menu if needed, clicks one control
+   and records where it led. Menu items go first, look-alike controls (six
+   **Add to cart** buttons, `item_1_link` / `item_2_link`) are clicked once, and pages
+   that differ only by an id (`/item?id=4`, `/item?id=7`) are treated as one screen.
 2. **Write** (`writer.py`). One request per section: the screenshots in order with
    captions, plus the headings and labels so the model quotes the UI exactly. The
    response is constrained to a `HelpArticle` schema with
@@ -112,7 +119,11 @@ playwright codegen https://app.example.com --save-storage=auth.json   # sign in,
 docshot run https://app.example.com/dashboard --auth auth.json --exclude logout
 ```
 
-Always exclude logout links, and point docshot at a test account: it clicks buttons.
+docshot never clicks controls labelled like log out, sign out, reset, delete, remove,
+cancel, pay, purchase, place order, finish, confirm, submit or send, and never submits
+forms. Still, point it at a test account: it does click other buttons (such as
+**Add to cart**). Some apps expire sessions quickly (saucedemo after about 10 minutes),
+so save `auth.json` again right before a crawl if pages start redirecting to the login.
 
 ### Options
 
@@ -123,7 +134,10 @@ Always exclude logout links, and point docshot at a test account: it clicks butt
 | `--max-depth` | `2` | How many links away from the start page to go |
 | `--include REGEX` | | Only crawl matching URLs (repeatable) |
 | `--exclude REGEX` | | Skip matching URLs, e.g. `logout` (repeatable) |
-| `--max-clicks` | `6` | Tabs/accordions/dialogs to open per page, `0` to turn off |
+| `--max-clicks` | `6` | Tabs/accordions/dialogs/menus to screenshot per page, `0` to turn off |
+| `--max-probes` | `12` | Buttons and JS links to click per page looking for more pages, `0` to turn off |
+| `--skip-label REGEX` | | Never click controls with this label, on top of the built-in list (repeatable) |
+| `--all-variants` | | Crawl every `/item?id=N` page instead of one per URL pattern |
 | `--viewport` | `1280x800` | Browser window size |
 | `--auth FILE` | | Playwright storage state for signed-in crawls |
 | `--channel` | | Use an installed browser, e.g. `chrome` |
@@ -175,6 +189,9 @@ asyncio.run(main())
   HTML comment for the docs team rather than shown to readers.
 - **Readable images.** Very tall pages are cut into tiles instead of being sent as one long
   strip the model would have to shrink.
+- **Safe, cheap probing.** Clicks that might navigate are tried one at a time from a freshly
+  loaded page, matched by id pattern and label rather than position, and capped per page.
+  Controls in headers, navs and menus are tried once per crawl, not once per page.
 - **Fresh state per click.** The page is reloaded between clicks so a dialog opened by one
   control can't cover the next one.
 - **Failures don't stop the run.** API errors, refusals and truncated answers are collected

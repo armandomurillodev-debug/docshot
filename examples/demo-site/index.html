@@ -8,6 +8,26 @@
   <a href="logout.html">Log out</a>
 </nav>
 <main>
+<button id="menu-btn" class="menu-btn" aria-label="Open menu">&#9776;</button>
+<div class="drawer" id="drawer" aria-hidden="true">
+  <a href="#" data-go="reports.html">Reports</a>
+  <a href="#" data-go="reset.html">Reset demo data</a>
+  <a href="#" data-go="logout.html">Sign out</a>
+</div>
+<script>
+  (() => {
+    const drawer = document.getElementById('drawer');
+    document.getElementById('menu-btn').onclick = () => {
+      const open = drawer.classList.toggle('open');
+      drawer.setAttribute('aria-hidden', String(!open));
+    };
+    drawer.querySelectorAll('[data-go]').forEach(a => a.onclick = e => {
+      e.preventDefault();
+      location.href = a.dataset.go;
+    });
+  })();
+</script>
+
   <h1>Dashboard</h1>
   <p>Good morning, Sam. Here is what is happening across your projects.</p>
   <div class="grid">

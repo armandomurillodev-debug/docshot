@@ -24,3 +24,12 @@ summary { cursor: pointer; font-weight: 600; }
 .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); align-items: center; justify-content: center; }
 .modal.open { display: flex; }
 .modal .card { width: 420px; }
+
+main { position: relative; }
+.menu-btn { position: absolute; top: 24px; right: 40px; background: #fff; color: #1f2933; border: 1px solid #cbd2d9; font-size: 18px; }
+.drawer { display: none; position: absolute; top: 64px; right: 40px; background: #fff; border: 1px solid #e4e7eb; border-radius: 8px; padding: 8px; min-width: 180px; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+.drawer.open { display: block; }
+.drawer a { display: block; padding: 8px 10px; color: #1f2933; text-decoration: none; border-radius: 6px; }
+.drawer a:hover { background: #f5f7fa; }
+.row-link { cursor: pointer; }
+.row-link:hover { background: #f5f7fa; }

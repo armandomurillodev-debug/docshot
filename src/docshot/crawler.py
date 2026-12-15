@@ -7,11 +7,16 @@ On each page it:
 2. clicks in-page controls (tabs, accordions, disclosure buttons) and takes a
    screenshot of each revealed state,
 3. records headings and control labels so the writer can use exact UI wording,
-4. queues the page's links for the next level.
+4. queues the page's links for the next level, including pages that are only
+   reachable by clicking (menus, JS buttons; see `discovery.py`).
+
+Pages whose URLs differ only by an id (`/item?id=4`, `/item?id=7`) are treated
+as one screen and crawled once, unless `all_variants` is set.
 """
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import logging
 from collections import deque
@@ -22,9 +27,10 @@ from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import TimeoutError as PlaywrightTimeout
 
 from .config import CrawlConfig
+from .discovery import discover_click_targets
 from .images import split_tall_image
 from .models import CrawlManifest, Screenshot, Section
-from .urls import is_crawlable, normalize, origin_of, slugify
+from .urls import is_crawlable, normalize, origin_of, slugify, url_template
 
 log = logging.getLogger(__name__)
 
@@ -45,7 +51,8 @@ _OUTLINE_JS = """
 # Tags each visible element that matches the selectors with a stable index so
 # it can be clicked later even after the DOM changes around it.
 _TAG_INTERACTIONS_JS = """
-([selectors, limit]) => {
+([selectors, limit, skipPatterns]) => {
+  const skip = skipPatterns.map(p => new RegExp(p, 'i'));
   const seen = new Set();
   const out = [];
   for (const sel of selectors) {
@@ -58,7 +65,7 @@ _TAG_INTERACTIONS_JS = """
       if (el.getAttribute('aria-selected') === 'true') continue;  // already showing
       const label = (el.getAttribute('aria-label') || el.innerText || '')
                       .replace(/\\s+/g, ' ').trim().slice(0, 60);
-      if (!label) continue;
+      if (!label || skip.some(re => re.test(label))) continue;
       const id = String(out.length);
       el.setAttribute('data-docshot-i', id);
       out.push({ id, label });
@@ -83,6 +90,8 @@ async def crawl(config: CrawlConfig, on_progress: ProgressFn | None = None) -> C
     start = normalize(config.start_url)
     queue: deque[tuple[str, int]] = deque([(start, 0)])
     seen: set[str] = {start}
+    seen_templates: set[str] = {url_template(start)}
+    probed: set[str] = set()
     slugs: set[str] = set()
     sections: list[Section] = []
 
@@ -90,7 +99,10 @@ async def crawl(config: CrawlConfig, on_progress: ProgressFn | None = None) -> C
         browser = await pw.chromium.launch(headless=config.headless, channel=config.browser_channel)
         try:
             context = await _new_context(browser, config)
+            # Clicks can open new tabs (target=_blank, window.open). Close them
+            # so the crawl stays on one page.
             page = await context.new_page()
+            context.on("page", lambda popup: popup != page and asyncio.ensure_future(popup.close()))
             page.set_default_timeout(config.navigation_timeout_ms)
 
             while queue and len(sections) < config.max_pages:
@@ -98,6 +110,8 @@ async def crawl(config: CrawlConfig, on_progress: ProgressFn | None = None) -> C
                 notify(f"[{len(sections) + 1}/{config.max_pages}] {url}")
                 try:
                     section, links = await _capture_page(page, url, depth, config, slugs)
+                    if depth < config.max_depth:
+                        links += await _discover(page, url, config, probed)
                 except (PlaywrightError, PlaywrightTimeout) as exc:
                     notify(f"  skipped: {exc.message.splitlines()[0]}")
                     continue
@@ -112,6 +126,10 @@ async def crawl(config: CrawlConfig, on_progress: ProgressFn | None = None) -> C
                     if not is_crawlable(link, origin, config.include, config.exclude):
                         continue
                     seen.add(link)
+                    template = url_template(link)
+                    if template in seen_templates and not config.all_variants:
+                        continue
+                    seen_templates.add(template)
                     queue.append((link, depth + 1))
         finally:
             await browser.close()
@@ -175,7 +193,11 @@ async def _capture_interactions(
         return []
     targets = await page.evaluate(
         _TAG_INTERACTIONS_JS,
-        [list(config.interaction_selectors), config.max_interactions_per_page],
+        [
+            list(config.interaction_selectors),
+            config.max_interactions_per_page,
+            config.skip_labels,
+        ],
     )
     shots: list[Screenshot] = []
     for n, target in enumerate(targets, start=1):
@@ -200,9 +222,34 @@ async def _capture_interactions(
             await _goto(page, url, config)
             await page.evaluate(
                 _TAG_INTERACTIONS_JS,
-                [list(config.interaction_selectors), config.max_interactions_per_page],
+                [
+                    list(config.interaction_selectors),
+                    config.max_interactions_per_page,
+                    config.skip_labels,
+                ],
             )
     return shots
+
+
+async def _discover(page: Page, url: str, config: CrawlConfig, probed: set[str]) -> list[str]:
+    """Pages reached by clicking menus and JS-driven controls on `url`."""
+
+    async def reload() -> None:
+        await _goto(page, url, config)
+
+    try:
+        return await discover_click_targets(
+            page,
+            url,
+            reload,
+            skip_labels=config.skip_labels,
+            max_probes=config.max_probes_per_page,
+            probed=probed,
+            page_key=url_template(url),
+        )
+    except (PlaywrightError, PlaywrightTimeout) as exc:
+        log.warning("Click discovery failed on %s: %s", url, exc.message.splitlines()[0])
+        return []
 
 
 def _rel(path, config: CrawlConfig) -> str:
