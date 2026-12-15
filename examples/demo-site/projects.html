@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Projects · Pinecrest Tasks</title><link rel="stylesheet" href="style.css"></head><body>
+<nav>
+  <div class="brand">Pinecrest Tasks</div>
+  <a href="index.html">Dashboard</a>
+  <a href="projects.html" aria-current="page">Projects</a>
+  <a href="settings.html">Settings</a>
+  <a href="help.html">Help</a>
+  <a href="logout.html">Log out</a>
+</nav>
+<main>
+  <h1>Projects</h1>
+  <p><button id="new-project" aria-controls="new-project-modal">New project</button></p>
+  <div class="card">
+    <table>
+      <tr><th>Name</th><th>Owner</th><th>Tasks</th><th>Due</th></tr>
+      <tr><td>Spring launch</td><td>Sam Lee</td><td>12</td><td>Apr 2</td></tr>
+      <tr><td>Website</td><td>Priya N.</td><td>8</td><td>Ongoing</td></tr>
+      <tr><td>Team offsite</td><td>Jordan K.</td><td>4</td><td>May 18</td></tr>
+    </table>
+  </div>
+  <div class="modal" id="new-project-modal">
+    <div class="card">
+      <h2>Create a project</h2>
+      <label for="pname">Project name</label><input id="pname" placeholder="e.g. Q3 roadmap">
+      <label for="powner">Owner</label><select id="powner"><option>Sam Lee</option><option>Priya N.</option></select>
+      <label for="pdue">Due date</label><input id="pdue" type="date">
+      <p><button>Create project</button> <button class="secondary" id="cancel">Cancel</button></p>
+    </div>
+  </div>
+  <script>
+    const m = document.getElementById('new-project-modal');
+    document.getElementById('new-project').onclick = () => m.classList.add('open');
+    document.getElementById('cancel').onclick = () => m.classList.remove('open');
+  </script>
+</main></body></html>

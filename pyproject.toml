@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "docshot"
+version = "0.1.0"
+description = "Crawl a web app with Playwright, screenshot every section, and have Claude write help desk articles from the screenshots."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Armando Murillo" }]
+keywords = ["playwright", "claude", "anthropic", "documentation", "help-desk", "screenshots"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Documentation",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "anthropic>=2.21",
+  "playwright>=1.50",
+  "pydantic>=2.7",
+  "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+docshot = "docshot.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/docshot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]

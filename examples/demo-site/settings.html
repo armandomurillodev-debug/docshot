@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Settings · Pinecrest Tasks</title><link rel="stylesheet" href="style.css"></head><body>
+<nav>
+  <div class="brand">Pinecrest Tasks</div>
+  <a href="index.html">Dashboard</a>
+  <a href="projects.html">Projects</a>
+  <a href="settings.html" aria-current="page">Settings</a>
+  <a href="help.html">Help</a>
+  <a href="logout.html">Log out</a>
+</nav>
+<main>
+  <h1>Settings</h1>
+  <div role="tablist">
+    <button role="tab" aria-selected="true" aria-controls="p-profile">Profile</button>
+    <button role="tab" aria-selected="false" aria-controls="p-notif">Notifications</button>
+    <button role="tab" aria-selected="false" aria-controls="p-billing">Billing</button>
+  </div>
+  <section class="card" role="tabpanel" id="p-profile">
+    <label for="name">Full name</label><input id="name" value="Sam Lee">
+    <label for="email">Email</label><input id="email" value="sam@example.com">
+    <label for="tz">Time zone</label><select id="tz"><option>Pacific Time</option><option>Eastern Time</option></select>
+    <p><button>Save changes</button></p>
+  </section>
+  <section class="card" role="tabpanel" id="p-notif" hidden>
+    <label><input type="checkbox" checked style="width:auto"> Email me when a task is assigned to me</label>
+    <label><input type="checkbox" style="width:auto"> Daily summary at 8 AM</label>
+    <label><input type="checkbox" checked style="width:auto"> Mentions in comments</label>
+    <p><button>Save preferences</button></p>
+  </section>
+  <section class="card" role="tabpanel" id="p-billing" hidden>
+    <p>Current plan: <strong>Team</strong>, $12 per user per month, 8 users.</p>
+    <p>Next invoice: <strong>$96.00</strong> on Jan 1.</p>
+    <p><button>Change plan</button> <button class="secondary">Update payment method</button></p>
+  </section>
+  <script>
+    document.querySelectorAll('[role=tab]').forEach(tab => tab.onclick = () => {
+      document.querySelectorAll('[role=tab]').forEach(t => t.setAttribute('aria-selected', t === tab));
+      document.querySelectorAll('[role=tabpanel]').forEach(p => p.hidden = p.id !== tab.getAttribute('aria-controls'));
+    });
+  </script>
+</main></body></html>
