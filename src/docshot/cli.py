@@ -14,6 +14,7 @@ from pathlib import Path
 
 from .config import DEFAULT_MODEL, CrawlConfig, WriterConfig
 from .crawler import crawl
+from .discovery import DEFAULT_SKIP_LABELS
 from .models import CrawlManifest
 from .render import write_markdown
 from .writer import write_articles
@@ -53,6 +54,25 @@ def _add_crawl_args(p: argparse.ArgumentParser) -> None:
         type=int,
         default=6,
         help="Tabs/accordions to click per page (0 to disable).",
+    )
+    p.add_argument(
+        "--max-probes",
+        type=int,
+        default=12,
+        help="Buttons/JS links to click per page looking for more pages (0 to disable).",
+    )
+    p.add_argument(
+        "--skip-label",
+        action="append",
+        default=[],
+        metavar="REGEX",
+        help="Never click controls whose label matches (adds to the built-in "
+        "list: logout, reset, delete, pay, ...). Repeatable.",
+    )
+    p.add_argument(
+        "--all-variants",
+        action="store_true",
+        help="Crawl every /item?id=N page instead of one per URL pattern.",
     )
     p.add_argument("--viewport", default="1280x800", help="Browser size, WIDTHxHEIGHT.")
     p.add_argument(
@@ -117,6 +137,9 @@ def _crawl_config(args: argparse.Namespace) -> CrawlConfig:
         include=args.include,
         exclude=args.exclude,
         max_interactions_per_page=args.max_clicks,
+        max_probes_per_page=args.max_probes,
+        skip_labels=[*DEFAULT_SKIP_LABELS, *args.skip_label],
+        all_variants=args.all_variants,
         viewport_width=width,
         viewport_height=height,
         storage_state=args.auth,

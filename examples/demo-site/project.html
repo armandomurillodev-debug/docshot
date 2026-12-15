@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Project · Pinecrest Tasks</title><link rel="stylesheet" href="style.css"></head><body>
+<nav>
+  <div class="brand">Pinecrest Tasks</div>
+  <a href="index.html">Dashboard</a>
+  <a href="projects.html">Projects</a>
+  <a href="settings.html">Settings</a>
+  <a href="help.html">Help</a>
+  <a href="logout.html">Log out</a>
+</nav>
+<main>
+  <h1 id="title">Project</h1>
+  <p><a href="projects.html">&larr; All projects</a></p>
+  <div class="card">
+    <h2>Tasks</h2>
+    <table>
+      <tr><th>Task</th><th>Assignee</th><th>Status</th></tr>
+      <tr><td>Write announcement</td><td>Sam Lee</td><td>In progress</td></tr>
+      <tr><td>Review designs</td><td>Priya N.</td><td>To do</td></tr>
+    </table>
+  </div>
+  <p><button>Add task</button></p>
+  <script>
+    const names = { 1: 'Spring launch', 2: 'Website', 3: 'Team offsite' };
+    const id = new URLSearchParams(location.search).get('id');
+    document.getElementById('title').textContent = names[id] || 'Project';
+  </script>
+</main></body></html>

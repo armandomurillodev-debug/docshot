@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .discovery import DEFAULT_SKIP_LABELS
+
 DEFAULT_MODEL = "claude-opus-5-5"
 
 # Elements that usually reveal more of the *same* page when clicked: tabs,
@@ -15,6 +17,12 @@ DEFAULT_INTERACTION_SELECTORS: tuple[str, ...] = (
     "details > summary",
     "button[aria-expanded=false]",
     "button[aria-controls]",
+    # Menu buttons, so the help article can show what's inside the menu.
+    "button[aria-haspopup]",
+    "button[id*=menu i]",
+    "button[class*=menu i]",
+    "button[class*=burger i]",
+    "button[aria-label*=menu i]",
 )
 
 
@@ -32,6 +40,12 @@ class CrawlConfig:
     viewport_height: int = 800
     max_interactions_per_page: int = 6
     interaction_selectors: tuple[str, ...] = DEFAULT_INTERACTION_SELECTORS
+    max_probes_per_page: int = 12
+    """Buttons and JS links to click per page looking for more pages (0 to turn off)."""
+    skip_labels: list[str] = field(default_factory=lambda: list(DEFAULT_SKIP_LABELS))
+    """Regexes; controls whose label matches are never clicked (logout, delete, ...)."""
+    all_variants: bool = False
+    """Crawl every `/item?id=N` instead of one page per URL pattern."""
     max_tile_height: int = 1600
     """Full-page screenshots taller than this are split into tiles so the
     model gets readable images instead of one downscaled strip."""
