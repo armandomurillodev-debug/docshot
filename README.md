@@ -7,6 +7,9 @@ screenshots every page and the tabs, accordions and dialogs inside it, and sends
 screenshots to [Claude](https://docs.claude.com/) to write a step-by-step help desk article
 for each section.
 
+**See a real result:** [the help article docshot wrote for Swag Labs' product page](examples/sample-output/saucedemo/articles/inventory.md),
+generated from a run against the public [saucedemo.com](https://www.saucedemo.com/) demo store.
+
 ```text
 $ docshot run http://localhost:8000/index.html --exclude logout --product "Pinecrest Tasks"
 [1/20] http://localhost:8000/index.html
